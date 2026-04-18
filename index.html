@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="SnapCompress — Bulk image compression with minimal quality loss. Up to 20 images at once. Free, private, offline.">
+  <meta name="theme-color" content="#8b5cf6">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SnapCompress">
+  <title>SnapCompress — Bulk Image Compressor</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ═══ HEADER ═══════════════════════════════════════ -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <div class="logo-text">
+        <span class="logo-name">SnapCompress</span>
+        <span class="logo-tagline">Bulk Image Compressor</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="install-btn" class="icon-btn" title="Install App">📲 Install</button>
+      <button id="theme-toggle" class="icon-btn" title="Toggle Theme" aria-label="Toggle theme">🌙</button>
+    </div>
+  </header>
+
+  <!-- ═══ STATS BAR (live totals) ══════════════════════ -->
+  <div id="stats-bar" role="status" aria-live="polite">
+    <div class="stat-pill">
+      <span class="stat-pill-val" id="stat-count">0</span>
+      <span class="stat-pill-lbl">Images</span>
+    </div>
+    <div class="stat-arrow">→</div>
+    <div class="stat-pill">
+      <span class="stat-pill-val purple" id="stat-total-orig">0 MB</span>
+      <span class="stat-pill-lbl">Original</span>
+    </div>
+    <div class="stat-arrow">→</div>
+    <div class="stat-pill">
+      <span class="stat-pill-val green" id="stat-total-est">~0 MB</span>
+      <span class="stat-pill-lbl">Estimated</span>
+    </div>
+    <div class="stat-arrow">·</div>
+    <div class="stat-pill">
+      <span class="stat-pill-val green" id="stat-savings-pct">—</span>
+      <span class="stat-pill-lbl">Savings</span>
+    </div>
+  </div>
+
+  <!-- ═══ MAIN ══════════════════════════════════════════ -->
+  <main>
+
+    <!-- Drop Zone -->
+    <div id="drop-zone" role="button" tabindex="0" aria-label="Click to add photos">
+      <input type="file" id="file-input" accept="image/*" multiple>
+
+      <!-- Empty state -->
+      <div class="drop-empty" style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <div class="drop-icon-wrap">🖼️</div>
+          <div class="drop-text-col">
+            <div class="drop-title">Click to add photos</div>
+            <div class="drop-sub">JPG · PNG · WEBP · Max 20 · 100% private</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact state -->
+      <div class="drop-compact">
+        <div class="compact-left">
+          <div class="drop-icon-wrap" style="width:36px;height:36px;font-size:16px;">🖼️</div>
+          <div>
+            <div class="compact-count" id="compact-count">0 photos</div>
+            <div class="compact-sub">Tap to add more</div>
+          </div>
+        </div>
+        <button class="add-more-btn" id="add-more-btn" aria-label="Add more photos">+ Add More</button>
+      </div>
+    </div>
+
+    <!-- Image Grid -->
+    <div id="grid-container">
+      <div id="image-grid"></div>
+    </div>
+
+  </main>
+
+  <!-- ═══ CONTROLS ══════════════════════════════════════ -->
+  <div id="controls">
+
+    <!-- Preset Chips -->
+    <div class="presets-row" role="group" aria-label="Compression presets">
+      <button class="preset-chip" data-preset="high" aria-pressed="false">🏆 High</button>
+      <button class="preset-chip" data-preset="balanced" aria-pressed="false">⚡ Balanced</button>
+      <button class="preset-chip" data-preset="small" aria-pressed="false">📦 Small</button>
+      <button class="preset-chip" data-preset="instagram" aria-pressed="false">📸 Instagram</button>
+      <button class="preset-chip" data-preset="whatsapp" aria-pressed="false">💬 WhatsApp</button>
+      <button class="preset-chip" data-preset="email" aria-pressed="false">📧 Email</button>
+    </div>
+
+    <!-- Quality + Format row -->
+    <div class="settings-row">
+      <div class="setting-group">
+        <span class="setting-label">Quality</span>
+        <div class="slider-row">
+          <input type="range" id="quality-slider" min="1" max="100" value="65" aria-label="Compression quality">
+          <span id="quality-value">65%</span>
+        </div>
+      </div>
+      <div class="setting-group" style="max-width:110px;">
+        <span class="setting-label">Format</span>
+        <select id="format-select" class="styled-select" aria-label="Output format">
+          <option value="image/webp">WebP ✨</option>
+          <option value="image/jpeg">JPEG</option>
+          <option value="image/png">PNG</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Target size row -->
+    <div class="setting-group">
+      <span class="setting-label">Target Size (optional)</span>
+      <div class="target-row">
+        <button class="target-toggle" id="target-toggle" aria-pressed="false">🎯 Set Target Size</button>
+        <input type="number" id="target-size-input" placeholder="200" min="1" aria-label="Target size value">
+        <select id="target-unit" class="styled-select" style="width:70px;" aria-label="Unit">
+          <option value="kb">KB</option>
+          <option value="mb">MB</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Save mode + compress button -->
+    <div class="save-mode-row">
+      <button class="mode-btn active" data-mode="copy" id="mode-copy" aria-pressed="true">
+        📁 Save Copy
+      </button>
+      <button class="mode-btn" data-mode="replace" id="mode-replace" aria-pressed="false">
+        🔄 Replace
+      </button>
+    </div>
+
+    <button id="compress-btn" disabled aria-label="Compress images">
+      <span id="compress-btn-text">Add photos to compress</span>
+      <div id="compress-progress"></div>
+    </button>
+
+  </div>
+
+</div><!-- end #app -->
+
+<!-- ═══ BEFORE / AFTER MODAL (bottom sheet) ══════════════ -->
+<div id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div id="modal">
+    <div class="modal-drag-handle"></div>
+
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title">Preview</span>
+      <button class="modal-close" id="modal-close" aria-label="Close">✕</button>
+    </div>
+
+    <!-- Stats -->
+    <div class="modal-stats">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-original">—</div>
+        <div class="stat-label">Original</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-compressed">—</div>
+        <div class="stat-label">After</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value green" id="stat-reduction">—</div>
+        <div class="stat-label">Saved</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-resolution" style="font-size:12px;">—</div>
+        <div class="stat-label">Size</div>
+      </div>
+    </div>
+
+    <!-- Before / After slider -->
+    <div class="ba-container" id="ba-container">
+      <img id="ba-original" src="" alt="Original">
+      <div class="ba-after-clip" id="ba-after-clip">
+        <img id="ba-after" src="" alt="Compressed">
+      </div>
+      <div class="ba-handle" id="ba-handle">
+        <div class="ba-knob">◀▶</div>
+      </div>
+      <span class="ba-label left">BEFORE</span>
+      <span class="ba-label right">AFTER</span>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-close-modal" id="modal-close-btn" aria-label="Close preview">Close</button>
+      <button class="btn-download-modal" id="modal-download-btn" aria-label="Download this image">⬇️ Download</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TOAST ═══════════════════════════════════════════ -->
+<div id="toast" role="alert" aria-live="assertive"></div>
+
+<script src="./app.js"></script>
+</body>
+</html>
